@@ -1,262 +1,223 @@
 # Battles and bosses
 
-How to build wild-pet fights, capture, bosses, a co-op event boss, duels and training in a Roblox game with Claude Code. Comes from Battle for Pets (the deep source), with a short look at combat in +1 Mecha Cyborg.
+How to build action fights ("brawls"), capture, bosses, a co-op event boss, PvP duels and training in a Roblox game with Claude Code. Comes from Battle for Pets (the deep source), with a short look at combat in +1 Mecha Cyborg and AvatarArena.
+
+Battle for Pets changed its whole fight system halfway through. Until Nov 11 battles were Pokemon GO style: you pressed buttons and two pets traded hits. Then we built **brawls**: you become your pet, move it yourself and fight in a ring. It went live Nov 17 for wild pets, the nine area bosses, the Kraken event and PvP duels. Most of this guide is about brawls. The parts that didn't change (stats, capture, XP, gates, training) stay short.
 
 ## What we built
 
-### Wild pets and the encounter
+### Brawls: you become your pet
 
-- Wild pets live in invisible **habitat markers** placed on flat ground, grouped by area. A spawn service picks a species by rarity weight, rolls a mutation, rolls a level from the area's range, and drops the pet at a random marker.
-- The **server** picks every walk path and publishes it as attributes on the model (`MoveFrom`, `MoveTo`, `MoveStart`, `MoveDuration`). The **client** only animates it. No physics replication of 12 wandering pets per area.
-- Each area keeps about 12 pets. A pet stays 3 to 4 minutes, then a replacement spawns a few seconds later. (We first had 9. We raised it because playtests felt empty.)
-- Walking up shows a card with a BATTLE! button on the pet (a `BillboardGui` plus a prompt). The card must be `Active` and fire on touch-down, or phone taps do nothing. We shipped that bug once.
-- All spawn odds live in one shared table. A check script simulates a million spawns and prints the odds of every pet, so the numbers we tell players are the numbers the server rolls.
-
-### The battle itself
-
-- It is **real time**, like Pokemon GO, not strict turns. You get a fast attack (builds energy), a charged attack (spends energy, big hit), a dodge (about 0.7 s of only 25% damage), a pet switch and a run button. A team is 3 pets and one fights at a time.
-- The wild pet attacks on its own. Its charged attacks are **announced first** (a "warn" event with a server time) so the player can dodge. Rarer wild pets give less warning (1.6 s for Common down to 0.7 s for Secret).
-- **The server runs the whole fight.** One service owns each battle record and steps it every Heartbeat. The client sends only button presses (`"attack"`, `"charged"`, `"dodge"`, `"switch"`, `"run"`). It shows whatever the server says happened.
-- The client draws everything else: a cinematic entrance, a three-quarter camera that pulls back until both pets fit the screen (giants on portrait phones), hit effects, damage numbers.
-- A battle ends on a win, a loss, a run, a 180 s time limit, or the player walking too far away (a "leash").
-- **Health is session-only.** Pets keep damage after a fight, hurt pets slowly heal, fainted pets heal only at the player's ranch. A team with no healthy pet can't start a battle. That makes the ranch matter.
+- Walk up to a wild pet and press BATTLE. Your character turns into your first team pet, a ring appears round the two of you and the camera **locks on** to the foe. You move with the normal controls and the camera keeps the foe in view.
+- Buttons: **ATTACK** (a combo of light hits), **CHARGED** (spends energy built by hitting, a big hit in the pet's own shape), **DASH** (a quick hop with a short cooldown), a **special** per style, switching to your other two pets, and supplies (potions, revives).
+- **Every foe attack is announced** on the ground: a red marker shows where it lands, then it turns **yellow**, which means "dash now". A dash after yellow always clears it. A dash right at the last moment is a **perfect dodge**: a full second of purple slow motion and the foe dizzy for a moment.
+- **Three styles** from the pet's existing fast move (no new upgrade layer): Swift (quick, a Blink Strike special that teleports behind the foe), Striker (an Uppercut that stops any wind-up) and Heavy (a Guard that blocks and slams back, shattered by a charged hit). Wild pets use their specials too.
+- **Five charged shapes**, one per pet: ball, wave (a fan), slam (a ring), rush (a charge along a lane) and beam (a line). Each of the 94 pets got one that fits its body, and its own hit effect fitted to it.
+- **The ring is a wall.** A dash or a knockback stops at the edge. An early version ended the fight if you left the ring, and long fights ended on one unlucky backward dash.
+- **The camera fits the matchup.** A big pet against a small one goes higher and out to the side, a much taller foe pushes it back, and your pet fades when it hides the foe or the marker at your feet.
+- Winning hands the fight to the old battle code in its capture phase, so rewards, the capture screen and cooldowns are all reused and nothing is granted twice.
+- Health and team still work as before: pets keep their damage after a fight, hurt pets heal, fainted pets heal at the ranch.
+- **The first fight is a lesson.** New players watch a "phone video" from a YouTuber character showing a cool pet, then play a guided brawl. One lesson engine runs a step list. The server holds the foe to what each step teaches, so a step can't be skipped or failed into a loss.
 
 ### Stats and damage
 
-- Health and attack come from **rarity base x area step x species shape x mutation x level**. Each species has its own fast and charged move. Rarity steps are big on purpose.
-- The level multiplier is `1 + 0.08 x (level - 1)`.
-- Wild pets get a level from their area. A higher level also makes them harder to catch.
-- We added a tiny wild-only scale table for one species that one-shot every Mythic in its area. Caught pets keep their normal stats.
+- Health and attack come from **rarity base x area step x species shape x mutation x level**. The level multiplier is `1 + 0.08 x (level - 1)`.
+- Brawls are faster than the old battles: an even brawl first ended in 3 to 8 seconds. Wild pets got **x4.5 health and x1.5 attack in brawls only**, which put even fights at 16 to 24 seconds. The owner picked "harder" over the recommended x1 damage.
 
 ### Capture
 
-- Beating a wild pet opens a **capsule** screen. A capsule tier has a catch chance per rarity and a cooldown. Up to 3 throws. Failing all three frees the pet for others, but blocks that one player on that one spawn.
-- The catch chance is multiplied by a level penalty: `max(0.40, 1 - 0.015 x (level - 1))`.
-- Capsules are bought or crafted, and each tier unlocks after a boss. That ties capture, bosses and the economy together.
-- The tutorial's first throw always catches. The server decides that from its own saved flag. The client cannot ask for it.
+- Beating a wild pet opens a **capture screen**: a tilted card with the pet live, its catch chance in big gold numbers, and the capsules as a hand of cards. Up to 3 throws. Failing all three frees the pet for others.
+- The catch chance has a level penalty: `max(0.40, 1 - 0.015 x (level - 1))`.
+- Capsules are bought or crafted, and each tier unlocks after a boss.
+- The tutorial's first throw always catches. The server decides that from its own saved flag.
 
 ### XP
 
-- Pad training came first (stand on your pad and the pet levels). Later we found battling, the main activity, gave no XP. We added **XP per wild win**: one level's worth at the wild pet's level, times a rarity multiplier (x1 Common up to x3 Mythic and rarer).
-- Pets that fought get all of it. The bench gets half.
-- Bosses, wardens and event bosses give no XP. Catches arrive at half the wild level.
-- It shows as a designed **XP card**, not a plain toast.
+- XP per wild win: one level's worth at the wild pet's level, times a rarity multiplier (x1 Common up to x3 Mythic). Pets that fought get all of it, the bench gets half. It shows as a designed XP card.
 
-### Bosses and locked areas
+### Bosses: boss brawls
 
-- Each area ends with a boss. **The first win is saved on the server and opens the next area.** Later wins are for fun.
-- Boss fights are **private**. The fighter's screen hides the real boss and fights a copy, so any number of players can fight the same boss at once.
-- A boss has a confirmation window first (a CHALLENGE card, then the boss's moves with tips and a FIGHT button), then a cutscene with a SKIP button.
-- Every boss has 3 moves on top of its fast attack. They are built from a small set of **special kinds**, all server-owned:
-  - a warned charged hit (dodge it),
-  - a **storm** (several hits, each announced on its own),
-  - a **heal** you can break (a charged hit during the warning stops it),
-  - a **bask** (heals, but fast hits cut the heal),
-  - a **mirror** shield (charged hits bounce back),
-  - an **armor** you crack with enough charged damage, and a **whiteout** enrage at low health,
-  - a ticking **stack** (Frostbite) that clears when you switch the pet out.
-- Gates are walls on the client plus a check on the server. The client draws a LOCKED sign and a wall across the gate. The server puts back anyone found past a locked gate. **Never trust the client wall alone.**
-- Boss numbers (health, attack, tips, gates) sit in one config. A balance script runs the real battle step for hundreds of seeded fights per team and prints win rates.
+- Each area ends with a boss. **The first win is saved on the server and opens the next area.** Gates are a client wall plus a server check that puts back anyone found past a locked gate.
+- Boss fights are **private copies**, so any number of players fight the same boss at once. Each boss is fought in **its own themed arena** far off the map (the owner played the boss's clearing and a built arena for the first boss, and picked the arena).
+- The design was "Elden Ring style", and every boss follows the same rules:
+  - **A giant.** It walks and turns slowly, so you can circle to its side or back. It never flinches from your hits.
+  - **Every attack is announced** with a long wind-up on its body and a red-then-yellow marker on the ground.
+  - **Openings.** After each big attack it is stuck for a moment (claws in the ground, catching its breath), glowing gold on the part to hit, with a word like OVERHEATED! or TONGUE STUCK!. That is when you attack.
+  - **Three phases** at 60% and 30% health, each with a roar you dash through and bigger, quicker attacks.
+  - **A signature move** per boss (a tongue grab, a black hole you run from, clones you find by hitting the real one).
+- The target: the recommended team wins in about 2 minutes if it dodges the big attacks. Never dodging loses.
+- **Difficulties** were added later: Normal, Hard and Nightmare on the boss card. Only health, hits and pace change, no new moves. Hard unlocks by beating Normal, per player and per boss. Each tier's first win pays once (capsules, materials, a title). Bots set each boss's own numbers.
+- A cinematic boss bar: the name in big lettering over one long thin bar with phase notches, gold while the boss is open.
 
 ### The Kraken: a co-op event boss
 
-- Every 30 minutes on the real clock (the same in every server), the Coast darkens and a giant boss rises. Players tap JOIN and are teleported to the beach.
-- Phase 1: each player fights tentacles with the normal battle controls. Phase 2: roaming ink minions guard a shield. Phase 3: everyone fights the whole boss with **one shared health bar**.
-- Between phases are two **dodge breaks** in the open world (hazards judged on the server).
-- A design choice we liked: tentacle and minion health **scales to each player's own team**, but the whole-boss health grows only slowly with team strength. Strong teams finish it faster and earn the top-damage reward.
-- Architecture, a "hybrid": each player's battle is a normal battle on the existing engine, in a **slot** on the beach. The event service owns the shared state and broadcasts key moments with server times, so every screen animates every slot together. The boss model is built on each client from templates.
-- Rewards are granted once per event id. A player who disconnects at the very end gets a **pending reward** in a separate store, claimed once on rejoin.
+- Every 30 minutes on the real clock the Coast darkens and a giant Kraken rises. Players tap JOIN and are teleported to the beach.
+- Phase 1: each player brawls a tentacle. Phase 2: brawl ink minions to break a shield. Phase 3: everyone fights the whole Kraken with **one shared health bar**, its arm slams marked on the sand.
+- Tentacle and minion health **scale to each player's own team**. The whole-boss health grows only slowly with team strength, so strong teams finish faster and earn the top-damage reward.
+- Rewards are granted once per event id. A player who disconnects at the end gets a **pending reward**, claimed on rejoin.
+- We weighed four designs first (your own ring all the way, a full raid, one big brawl, and the mix we built). The full raid was the most co-op but the most new work and risk.
 
-### Arena duels (first slice built)
+### PvP duels and the Endless Tower
 
-- The plan is a PvP Arena with a Classic league (every pet evened out) and a Master league (real stats, one set level). So far we built the **duel core**: a service with two equal **seats**, each a player or a bot, on the same battle rules.
-- A charged attack is warned to the other side about 1 s ahead. Each side has 2 **Shields** that fully block a charged hit. A shield is spent only when that hit lands, so a dodged or cancelled hit can't bait one out.
-- 180 s matches, most health left wins. Duel pets are fresh copies, so real saved health is never touched.
-- A bot seat presses the same buttons through the same checks as a player, so duels can be tested alone in Studio.
+- **Duels** are brawls between two players in an Arena place, scored by the old duel code. Each side's hits are judged from both sides' tracked positions with each side's own lag. Bots fill empty seats and press the same buttons through the same checks.
+- Wild-pet punishments were too long against a person: a 2.5 s dizzy and a shove on every light hit froze the owner's pet most of a duel. Duels use 1.2 s and shove only on big hits.
+- 2v2 was designed and then skipped for the release ("We're gonna skip the 2v2 for now").
+- **The Endless Tower** is a run of foes inside **one** brawl: the foe swaps, the ring, camera and your pet stay. A brawl per foe would close and reopen everything between foes.
 
 ### Training
 
-- Pets level on the player's own pad. The server checks ranch ownership and position every 0.25 s. XP only counts while the player is held on the pad. No offline XP. No catch-up burst after a lag spike.
-- Levels cap by boss: beating a boss raises the cap. No banking XP at the cap.
-- Nine training dummies unlock one per area. Each gives a bigger XP rate for a bigger price.
+- Pets level on the player's own pad. The server checks ranch ownership and position every 0.25 s. No offline XP. Levels cap by boss.
 
-### Combat in +1 Mecha Cyborg (short)
+### Combat in other games (short)
 
-- A different genre, the same rule: **the server owns combat**. A punch is a remote with a 4-per-second token bucket. The server picks the nearest live enemy within reach.
-- Enemy numbers are written **relative to the stage's recommended Power**, so one table scales to any stage.
-- Enemies **take turns**: one attack may start per player every 0.6 s, shared by the wave. A bigger wave keeps pressure up longer instead of hitting harder.
-- Boss attacks have a telegraph, a damage check on the server, a roar that cancels attacks still on their way, and knockback on only some moves.
+- **+1 Mecha Cyborg:** the server owns combat. A punch is a remote with a 4-per-second limit and the server picks the nearest enemy in reach. Enemy numbers are written **relative to the stage's recommended Power**. Enemies **take turns**: one attack may start per player every 0.6 s, shared by the wave.
+- **AvatarArena:** avatars fighting with motion-captured moves on R15 characters. Same rule: the client asks, the server judges.
 
 ## How we did it
 
-1. **Read the notes first.** Before each combat task Claude searched the notes and task logs for the boss or system name and read what was approved or turned down.
-2. **Design questions first.** For anything new (a boss, the Kraken, the Arena) Claude asked 5 to 10 questions with a default each. We answered "d" for "use your default". Then it wrote a plan note with the decisions in a table.
-3. **Server first, art later.** Every big feature was split into sessions:
-   - Event server: rules, config, state machine, check script, placeholder visuals.
-   - Event client: HUD, battle mode, hazards. The first playable fight.
-   - Model, rig, animations, cutscene, effects, rewards: one session each.
-   - The Kraken was planned as 9 sessions. The Arena is planned as 11.
-4. **One config file per system** holds every number. Pure rules live in their own module so a check script can run them without Studio.
-5. **Check scripts before playtests.** We wrote scripts that run the real battle step on seeded fights: win rates by team, fight lengths, and "boss fights unchanged" comparisons (344,135 identical events across 1,600 runs after the Kraken change).
-6. **The Rojo plus Studio MCP loop.** Edit files, Rojo syncs, Claude drives a Play session through the Studio MCP: spawn a wild pet, hold the prompt, send `BattleAction` remotes, read the log. Then screenshots from the battle camera.
-7. **Playtest tuning with the owner.** The first Kraken round changed the multiplier, the hazards and the minions. Tuning came from real play, not from the plan.
-8. **Multi-client tests last.** Studio's Clients and Servers test needs the owner present. We used one real player plus simulated bots until the end of the session.
+1. **A prototype first.** Claude built a rough brawl with both control modes (free roam and lock-on) and a live switch between them. The owner played both and picked lock-on "for sure". Free roam was dropped.
+2. **A full plan before building.** For something this big the owner asked: "I wanna make sure its done right and I know all the steps." Claude wrote one plan note with every decision, a **status table**, and a brief per session (B1 movement, B2 combat core, B3 styles, ... B15 release checks, then bosses B16-B24, the Kraken, PvP). Teammates claim a session in the table before starting. No target date: "lets just move along and see how it goes."
+3. **A quality order.** Feel first, then look, then the real battle screen, then the full fight (team, capture), balance, tutorial, then bosses, Kraken and PvP, then release.
+4. **Mocks for every screen.** The battle screen had three looks. Round one was turned down as "AI made". The owner picked one, then asked for it bolder. Later mocks were built **inside the real game** behind a Studio-only switch and captured in real fights, so the picked one was already built.
+5. **Design questions with defaults for every boss.** Most bosses ran as a "relay" while the owner was away: Claude took every default, wrote each one in the task log, and the owner played them later.
+6. **Bots for balance.** A test bot fights through the real remotes: one that only taps ATTACK, a "typical" one, a "skilled" one. About 40 bot fights take 25 minutes. Lent teams and a measuring flag mean bot fights grant nothing.
+7. **The owner plays everything.** Every session ended with "the owner plays it". Feel and look were judged by a person, numbers by bots.
+8. **A release switch.** Brawls were admin-only (`BrawlConfig.Live` off) until release. On release day Claude traced the switch to every entry point and found that only the tutorial was wired to it.
 9. **A task log after each task**, with a "Rejected / learned" section.
 
 ## Rules we follow now
 
-- **The server decides every outcome.** The client sends a button name. It never sends damage, a result or a "caught it" flag. Reason: anything the client says can be faked.
-- **Check every action against a timer on the server.** Cooldowns, energy, "is a warn open right now". Give a small lag tolerance (0.1 s) so honest players on bad ping aren't punished.
-- **Rate-limit every battle remote.** We allow 15 actions a second in combat and 2 a second for starting battles.
-- **One config per system, one check script per rule.** If the numbers are scattered, balance changes break things silently.
-- **Boss fights are private copies.** Reason: any number of players fight at once, and nobody's fight changes another's.
-- **Save the first boss win only on the server** and drive gates from it.
-- **Every dodge needs a warning the player can read.** We announce charged moves with a server time, and we checked that a human can react at normal ping.
-- **Boss animation must be big and readable.** The first Crownjaw clips were rejected: "tail doesn't even move", "barely any movement at all". For Kingcroak: "frog doesn't hop or stick its tongue out". Now we author whole-body wind-ups and signature actions.
-- **Skip review renders and videos for new boss rigs.** We said "Scratch the contact sheet and review video". Check motion with bake checks and Studio stills from the battle camera. Reason: limited usage.
-- **Rewards on the win screen get a designed card.** About the first XP toast we said "make the ui look better, it's not great". Use the same style as the other reward pop-ups.
-- **No new progression layers.** We turned down pet star upgrades. Reason: levels already exist and the game should stay simple. Prefer consumables that plug into levels, capsules and battles.
-- **Pets keep real stats in PvP.** Evening out every pet as the only rule was turned down. So was raw stats with only power matching. Two leagues cover both.
-- **Don't build what wasn't asked.** About PvP in Mecha Cyborg we said "i didnt mean pvp". The ideas went into a plan note and stayed unbuilt.
-- **Ask when a game-structure answer can be read two ways.** "Boss every other round" meant no boss until Stage 3, not a boss in every stage.
-- **Make the first minute forgiving.** The tutorial's wild pet is weaker while the guaranteed catch is unused. Before that, too many first battles were lost.
-- **Search for what already exists before planning.** Claude once told us saves weren't locked to one server. They were. Search the code for the word first.
+- **The server decides every outcome.** The client sends a button name. It never sends damage, a result or a "caught it" flag.
+- **Start what the player triggers on their screen, and let the server confirm.** A perfect dodge's slow motion that waited for the server came too late to show the dodge. Live, a feel that was right in Studio was a round trip late. Studio hides network lag.
+- **Judge position from where the pet could be, don't snap the player back.** The server keeps its own point that can't outrun the pet, so lying about position gains nothing and honest players on bad connections aren't rubber-banded.
+- **Every allowance is a free move.** A movement slack of 0.35 s (11 studs) was enough to blink out of a swing. Now 0.15 s. A special that moves you gets its spot picked by the server.
+- **Lag forgiveness means judging later, not looser.** Waiting one ping before judging a dodge gives a laggy player exactly the dodges they made. Widening the window helps cheaters too.
+- **A color that means "go" must be honest.** If yellow means "dash now", any dash after yellow clears the attack.
+- **An opening has to show on the boss itself.** The owner didn't notice one shown only by the bar's gold. Now: a big stuck pose, a gold glow on the part to hit and a word.
+- **Boss motion must be big and readable.** "A boss that only rotates to face you reads as motionless." Turning needs its own stepping clip, and a giant's walk needs big steps and body motion.
+- **Tune each boss with its own bot fights**, and rerun the previous boss as a reference in the same session. The same numbers won 3 of 3 early and lost 2 of 2 later in the same day.
+- **Keep wild fights simple, save skill for bosses and PvP.** The owner's first idea was a competitive system; they chose simple for wild battles.
+- **No new progression layers.** Styles came from the existing move shapes and add nothing to level or save.
+- **Design new pets for the fight.** From Nov 23 every new pet gets its brawl kit (style, charged shape, how it moves, its special) before a model. The attacking limb is big and readable, and the back reads well because the camera sits behind it.
+- **The server decides the first-win save** and drives gates from it.
+- **Don't build what wasn't asked**, and ask when a structure answer can be read two ways.
 
 ## Mistakes and gotchas
 
-- **Phone taps did nothing on the BATTLE card.** The BillboardGui wasn't `Active` and the button fired on release. Fix: `Active = true`, fire on touch-down.
-- **Cramped spawns refused battles** ("There's no room to battle here"). A pet on a tiny islet couldn't fit a 3-pet team plus the player. Fix: a placement service searches nearby spots in the same area, reserves the pet's home, and sends it back after.
-- **A balance script that never applied player attacks.** After we added attack wind-ups, our balance check showed 0 wins for every team. It had never called the step that lands player hits. Fix: run the real per-frame step.
-- **The rarest pet was caught in five minutes** in the first playtest. We asked for a harder balance, and wild stats now scale with rarity and area.
-- **Bosses need a "who should win" table.** For example: a level-30 team with a Mythic wins most runs, Epic teams win none. That is the design target, not a feeling. Run it after every balance change.
-- **Event hazards drew on every screen.** Any server-wide hazard signal needs a per-player check on the client before drawing screen-space effects.
-- **Knockback threw the player out of the arena** (Mecha Cyborg boss). Now only a few moves push, and slower.
-- **A roar didn't cancel an attack already on its way.** Attacks started just before a phase change still landed. Fix: a fight token on the server and an epoch on the client.
-- **Enemies hit harder as waves grew.** Every enemy in reach attacked on its own timer. Fix: a shared attack gap per player.
-- **The shared-health path can break the single-player path.** Event battles use a shared boss health. Test both after any change to hit handling.
+- **A stun on a cycle shorter than the foe's recovery is a lock.** Any finisher that reels a foe landed again before its next attack. Fix it by rule (the foe braces), not by tuning numbers.
+- **A bot that only taps ATTACK is the quickest balance test.** If it wins untouched, a child will find that too.
+- **A bot that reads event timing is superhuman.** In PvP the bench bot dashed every swing right before it landed. Bots need a person's reaction time.
+- **A bot that times its dash from the announcement fails against a moving boss.** Watch the threat each frame and dash on its distance.
+- **Bots don't see the screen.** A missing marker broke without the bot noticing. Check new markers with a capture at their moment.
+- **A timed push overshoots on a slow frame.** A rush stopped by `task.delay` ran 8 studs past its end at 15 FPS. Steer to the end point every frame.
+- **x2 boss health was right for one boss and a slog for another.** Bosses with shields or armor already run long, so their hits carry the difficulty instead of their health.
+- **A grab that only threatens is easier than a lash that hits.** Bots dashed free every time, so being caught has to hurt on its own.
+- **Never anchor a player's character on the client to move it.** The server doesn't see it move, and the anti-teleport check ends the fight.
+- **Teleport across the map from the server, after `RequestStreamAroundAsync`.** A client move raced the locked-area check and the far area streamed in with "Gameplay Paused".
+- **A screen hidden by one script, turned back on by another.** Whoever needs a screen hidden for a while keeps watching it, not sets it once.
+- **A release switch's comment isn't proof.** Trace it to every entry point.
+- **Rings and giants don't fit the open world everywhere.** A 58-stud ring ran over paths and up to buildings, which is part of why bosses got their own arenas.
+- **Studio two-player tests can't judge PvP feel** on a laptop: three game windows ran at 11 FPS. Use them for "does it work", judge feel in a live server.
 
 ### Studio MCP testing gotchas
 
-- `require` of a server module from `execute_luau` gives a **separate, unstarted copy**. For live state, create a `Script` from the call, let it write JSON into a `StringValue`, poll it, then delete it. Or use a debug command (below).
-- Each `execute_luau` call times out around 60 to 90 s, and threads started inside it die when it ends. Keep each test under about 50 s.
-- The MCP resets the camera to Custom after every call. Set the camera inside the same call as the thing you're photographing.
-- The BATTLE prompt only works once it has been shown. Teleport next to the pet, wait about 1 s, then `InputHoldBegin`. Don't move during the hold.
-- Simulated key presses arrive late and unevenly (14 s late and 0.2 s apart in our run). They can't hit a 4-second timing window. Hold the window open on the server for that test.
-- A teleport into a locked area is sent back by the server. Set the test's `UnlockAll` attribute first.
-- Screenshots don't draw `BillboardGui` cards in `PlayerGui`. Use a real window capture or read the GUI.
-- Changing a module's table through the MCP doesn't change the running game. Edit the file, let Rojo sync, restart Play.
-- Boss fixture: start the first fight, then wait for the area to stream in before judging visuals.
-- A won test event gave the test account real rewards. Read the reward text, then restore cash, materials and records.
-- **Back up the test account's save before battle tests and restore it after** (see the saving guide).
-- Studio caps Play at 15 FPS when its window isn't focused. Compare script time, not FPS.
-- **Debug commands:** a `BindableFunction` in `ServerStorage` that exists only in Studio gives fixed commands (`give`, `spawn`, `reset`, `health`, `beatBoss`, `kraken`, `duel`). Clients can't reach it. This is how Claude spawns, heals and sets up cases.
+- `require` of a server module from `execute_luau` gives a **separate, unstarted copy**. A Studio-only value in `ServerStorage` read by the real script reaches the game. So does a `Script` created from the call.
+- Each `execute_luau` call times out around 60 to 90 s, and threads started inside it die when it ends. Split long waits.
+- Unfocused Studio draws about 15 FPS while scripts run at 60. A locked screen stops the render step entirely, and with it client code like the dash. Compare script time per second, not FPS, and bring Studio to the front for anything frame-sensitive.
+- Studio's Incoming Replication Lag setting delays replication but `GetNetworkPing` doesn't see it. Stand in for lag with your own Studio-only setting, and set it back to 0 after.
+- `screen_capture` lands about 2 s after a call, too late for a 0.5 s effect. Slow the effect down for stills.
+- `VirtualInputManager` can't be called from the MCP and the keyboard tool can't be timed to a tenth of a second. A Studio-only hook in the client script solves both.
+- Test fights give the test account real rewards. Back up the save first and restore it after, or lend test teams that grant nothing.
+- Another session may be running a Play in the same Studio. Check whose Play it is before stopping it.
+- **Debug commands:** a `BindableFunction` in `ServerStorage` that exists only in Studio (`give`, `spawn`, `reset`, `beatBoss`, `kraken`, `duel`). Clients can't reach it.
 
 ## Code snippets
 
-### 1. A battle action handler: limit, check, then act
+### 1. A brawl action handler: limit, check, then act
 
 ```lua
 -- The client only sends a button name. Every check happens here.
 local canAct = Remotes.limiter(15) -- token bucket, see the security guide
 local TOLERANCE = 0.1              -- seconds of lag we forgive
 
-actionRemote.OnServerEvent:Connect(function(player, action, arg)
+actionRemote.OnServerEvent:Connect(function(player, action)
 	if type(action) ~= "string" or not canAct(player) then
 		return
 	end
-	local battle = battles[player]
-	if not battle or battle.ended then
+	local b = brawls[player]
+	if not b or b.ended then
 		return
 	end
 	local now = os.clock()
 	if action == "attack" then
-		-- ready? (a little early is fine; it doesn't shorten the next cooldown)
-		if battle.playerAttack or now + TOLERANCE < battle.readyAt then
+		if now + TOLERANCE < b.attackReadyAt then
 			return
 		end
-		battle.readyAt = math.max(now, battle.readyAt) + fighter.stats.fast.cooldown
-		battle.playerAttack = { at = now + windup, kind = "fast" } -- damage lands later, on the step
-	elseif action == "switch" then
-		if type(arg) ~= "number" or arg % 1 ~= 0 then
+		b.attackReadyAt = math.max(now, b.attackReadyAt) + b.style.comboGap
+		b.queued = "attack" -- the step lands it; only the latest press is kept
+	elseif action == "dash" then
+		if now + TOLERANCE < b.dashReadyAt then
 			return
 		end
-		local target = battle.team[arg]
-		if not target or target.health <= 0 or now < battle.switchReadyAt then
-			return
-		end
-		switchTo(battle, arg)
+		b.dashReadyAt = now + DASH_COOLDOWN
+		b.dashAt = now - b.lag -- judged as of when the player pressed it
 	end
 end)
 ```
 
-### 2. Stats from rarity, area, species shape, mutation and level
+### 2. Judge position from where the pet could be
 
 ```lua
-local function statsFor(species, mutation, level)
-	local base = RarityBase[species.rarity]            -- e.g. Common 100/10 ... Mythic 1000/100
-	local shape = Shapes[species.key] or { health = 1, attack = 1 }
-	local bonus = (MutationBonus[mutation] or 1)
-		* (AreaStep ^ (species.area - 1))              -- each area is 1.5x the one before
-		* (1 + 0.08 * (level - 1))
-	return {
-		maxHealth = math.round(base.health * shape.health * bonus),
-		attack = math.max(1, math.round(base.attack * shape.attack * bonus)),
-	}
+-- The server keeps its own point for the pet. The client's reported position
+-- only counts as far as the pet could really have moved. No snapping back.
+local SLACK = 0.15 -- seconds of running we allow; more is a free move
+
+local function stepPoint(b, reported, dt)
+	local maxStep = b.speed * (dt + SLACK)
+	local offset = reported - b.point
+	if offset.Magnitude > maxStep then
+		offset = offset.Unit * maxStep
+	end
+	b.point = clampToRing(b.point + offset, b.ring) -- the ring is a wall
 end
 
-local function damage(attack, moveMultiplier)
-	return math.max(1, math.round(attack * moveMultiplier))
+-- Hits are judged against b.point, never against the client's claim.
+local function hitLands(attack, b)
+	return attack.shape:contains(b.point, b.bodyRadius)
 end
 ```
 
-### 3. A capture throw the client can't cheat
-
-```lua
--- Validate the ordinal, spend the capsule and roll with NO yield in between.
-local function tryCapture(battle, arg)
-	if type(arg) ~= "table" or arg.battleId ~= battle.id then return end
-	-- a repeated attempt number gets the same answer back, never a second roll
-	if battle.lastResponse and arg.attempt == battle.lastResponse.attempt then
-		send(battle, "captureResult", battle.lastResponse)
-		return
-	end
-	local tier = CaptureConfig.tier(arg.capsuleKey)
-	if not tier or not PlayerData.canUseCapsule(player, arg.capsuleKey) then return end
-
-	local level = battle.wild.level
-	local chance = tier.chance[battle.wild.rarity] * math.max(0.40, 1 - 0.015 * (level - 1))
-	local guaranteed = battle.guaranteed and PlayerData.firstCatchReady(player) -- server-side flag only
-	local result = CaptureRules.attempt(battle.capture, arg.attempt, if guaranteed then 1 else chance, rng:NextNumber())
-	assert(PlayerData.useCapsule(player, arg.capsuleKey))
-	if result == "success" then
-		PlayerData.addPet(player, battle.wild.species, battle.wild.mutation)
-	end
-end
-```
-
-### 4. A warned charged attack the player can dodge
+### 3. A warned attack: red, then yellow, then judged
 
 ```lua
 -- Server: announce first, judge later, using server time.
-local function startWildCharged(battle, now)
-	local warning = ChargeWarning[battle.wild.rarity] -- 1.6 s Common ... 0.7 s Secret
-	battle.pendingHit = { at = now + warning, multiplier = 3.5 }
-	send(battle, "warn", { at = serverTimeIn(warning), seconds = warning })
+local function startFoeCharged(b, now)
+	local warn = ChargeWarning[b.foe.rarity] -- longer for common pets
+	local yellow = 0.4                       -- "dash now" window
+	b.pending = { hitAt = now + warn + yellow, yellowAt = now + warn, shape = b.foe.shape }
+	send(b, "warn", { at = serverTimeIn(0), yellowAt = serverTimeIn(warn), shape = b.foe.shape })
 end
 
-local function stepPendingHit(battle, now)
-	local hit = battle.pendingHit
-	if hit and now >= hit.at then
-		battle.pendingHit = nil
-		local dodged = now < battle.dodgeUntil -- set by the "dodge" action
-		local dmg = damage(battle.wild.attack, hit.multiplier)
-		if dodged then dmg = math.round(dmg * 0.25) end
-		applyDamageToActivePet(battle, dmg)
+local function stepPending(b, now)
+	local p = b.pending
+	if not p or now < p.hitAt then
+		return
+	end
+	b.pending = nil
+	-- an honest "go": any dash pressed after yellow clears it
+	if b.dashAt and b.dashAt >= p.yellowAt then
+		if p.hitAt - b.dashAt < PERFECT_WINDOW then
+			dizzy(b.foe, 1)
+		end
+		return
+	end
+	if hitLands(p, b) then
+		applyDamage(b, b.foe.attack * p.shape.multiplier)
 	end
 end
 ```
 
-### 5. Enemies take turns (a shared attack gap)
+### 4. Enemies take turns (a shared attack gap)
 
 ```lua
 -- One attack may start per player every GAP seconds, shared by the whole wave.
@@ -272,35 +233,59 @@ local function tryEnemyAttack(run, enemy, now)
 end
 ```
 
+### 5. A capture throw the client can't cheat
+
+```lua
+-- Validate, spend the capsule and roll with NO yield in between.
+local function tryCapture(battle, arg)
+	if type(arg) ~= "table" or arg.battleId ~= battle.id then return end
+	-- a repeated attempt number gets the same answer back, never a second roll
+	if battle.lastResponse and arg.attempt == battle.lastResponse.attempt then
+		send(battle, "captureResult", battle.lastResponse)
+		return
+	end
+	local tier = CaptureConfig.tier(arg.capsuleKey)
+	if not tier or not PlayerData.canUseCapsule(player, arg.capsuleKey) then return end
+	local level = battle.wild.level
+	local chance = tier.chance[battle.wild.rarity] * math.max(0.40, 1 - 0.015 * (level - 1))
+	local guaranteed = battle.guaranteed and PlayerData.firstCatchReady(player) -- server flag only
+	local result = CaptureRules.attempt(battle.capture, arg.attempt, if guaranteed then 1 else chance, rng:NextNumber())
+	assert(PlayerData.useCapsule(player, arg.capsuleKey))
+	if result == "success" then
+		PlayerData.addPet(player, battle.wild.species, battle.wild.mutation)
+	end
+end
+```
+
 ## Prompts that worked
 
-**Real (cleaned): design a big feature before building.**
+**Real (cleaned): try a big change as a prototype first.**
 
 ```text
-I want a server-wide event boss. Before you build anything, read the notes on bosses and battles, then ask me design questions with a default for each. Give me 2 or 3 architecture options side by side with the one you recommend. Don't write code yet.
+I want battles to be action fights where you become your pet and move it yourself. Build a rough prototype for admins only, with both free roam and a lock-on camera and a switch between them, so I can play both and pick. Don't touch the real battle code yet.
 ```
 
-**Real (cleaned): boss animation feedback.**
+**Real (cleaned): plan before building.**
 
 ```text
-The tail doesn't even move and there is barely any movement at all. Keep the same rig and timings, but make every clip big and readable from the battle camera: whole-body wind-ups, a tail that whips with each joint lagging the one before. Check stills from the battle camera side.
+I wanna make sure it's done right and I know all the steps. Write the full plan in one note: every decision, a status table, and a short brief for each session in order, so my friend's Claude can take a session too. Ask me the design questions first, with a default for each.
 ```
 
-**Example (our style): test a fight through the Studio MCP.**
+**Real (cleaned): a boss while I'm away.**
 
 ```text
-Spawn a level 5 wild Cat near me, start the battle through the real prompt, send attack and dodge actions, and read the log. Back up my test save first and restore it after. Tell me the fight length and whether anything errored.
+Build the next boss brawl the same way as the last one. Take your default for every question and write each default in the task log so I can check it when I play. Tune it with the bots against the previous boss as a reference, run in this same session.
 ```
 
 ## Do it in your game
 
-1. **Write the loop on paper first.** What does one fight look like, in how many seconds, with what buttons? Decide real-time or turn-based now.
-2. **Put every number in one shared config** (health, attack, cooldowns, warnings, rarity steps). Add a tiny check script that simulates fights.
-3. **Make the server own the battle.** One service, one battle record per player, a Heartbeat step. The client only sends button names.
-4. **Start with one wild enemy and one area.** Get fight, win, reward and save working. Then add capture, then XP, then a boss.
-5. **Add the first boss with a gate.** One warned charged move, one storm. Save the first win on the server and open the next area from it.
-6. **Add a debug hook for Studio only** (spawn, heal, give, reset) so Claude can test through the MCP without clicking.
+1. **Write the fight on paper first.** What does one fight look like, how many seconds, which buttons? Decide button-based or "you move the character".
+2. **Prototype both versions of the hardest choice** (camera, controls) and play them before planning.
+3. **Put every number in one config** and make the server own the fight. The client sends button names.
+4. **Announce every enemy attack** with a marker and an honest "dash now" cue. Start the player's own moves on their screen and let the server confirm.
+5. **Start with one enemy in one place.** Get fight, win, reward and save working. Then capture, then XP, then a boss with a gate.
+6. **Add a test bot and a Studio-only debug hook** so Claude can balance and test through the MCP without clicking.
 
 ```text
-I'm building a Roblox battle system for my game. [fill in: your game in one sentence, your fight style (real-time or turn-based), what you can fight (wild creatures, bosses, players)]. I want the server to own the fight, the client to only send button presses, every number in one config, and a check script that simulates fights. Please read my CLAUDE.md and notes first, then ask me design questions with a default for each before you plan the sessions. What questions do you have for me so I can help you implement this feature as best as possible?
+I'm building a Roblox combat system for my game. [fill in: your game in one sentence, button-based or move-the-character, what you can fight (wild creatures, bosses, players)]. I want the server to own the fight, the client to only send button presses, every enemy attack announced on the ground, every number in one config, and a test bot that fights through the real remotes. Please read my CLAUDE.md and notes first, then ask me design questions with a default for each before you plan the sessions. What questions do you have for me so I can help you implement this feature as best as possible?
 ```

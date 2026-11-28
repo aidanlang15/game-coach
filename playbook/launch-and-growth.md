@@ -53,6 +53,8 @@ What worked:
 ## What we learned from ads (as comparisons)
 
 - **What gets clicked:** the best ad showed the player's own point of view (an avatar seen from behind or over the shoulder) doing something to a pet, in bright colors, with little or no text. Two ads with that composition beat our earlier favorite, which was riding a mount. Mount riding beat generic "catch pets" and "beat bosses" pictures. Small-number hook thumbnails ("1 in 10,000") did worst early.
+- **Late November: ad click-through rose to about 7%.** A new set of thumbnails averaged 6.8% (our old best was 4.6%). Two kinds did equally well: a **side-on clash** of two real pets (warm against cool colors, a plain Roblox baseplate and sky, no text), and the formula the fast-rising games use (a capsule throw with a big rarity number, a mystery silhouette). The one with nobody doing anything (a CAUGHT! card) got only 3.8%. Something has to be happening in the picture.
+- **Ad click-through doesn't carry over to the home page.** Our two best ads converted only 0.4 to 0.5% of home-page viewers into players. Judge a home thumbnail on the home page itself (the place's thumbnail stats). There, two pet clash thumbnails passed 1.5%, our best ever, after a first-person "BE THE PET!" one led at 0.66%.
 - **Test several creatives at once** in the same campaign, and wait until the data stops being tied. An early tie between creatives is common.
 - **Ads can't be edited the way you expect.** Age targeting cannot be changed after a campaign is published; you must make a new campaign.
 - **Campaigns can get rejected for a while** ("the experience has been suspended") even when the game is fine. One came back by itself. Wait a day or two before rebuilding.
@@ -92,6 +94,7 @@ We posted on one account several times a week before and after launch. What we s
   - Keep one motion whole. Don't jump-cut inside run, battle, attack. Skip a second pet's fight with the HUD showing and go straight to the catch.
 - **The split of work now:** Claude picks the moment, writes the text line, stages the game (admin tools, boosts, spawns), runs the recorder and trims at real speed. The user plays the take (5 to 10 minutes) and finishes it in TikTok.
 - **Earlier lessons from our video skill:** open on the best moment (a rare catch, a boss hit, a mount) not a slow orbit; action over scenery; short punchy camera moves; no POV or meme formats; the same voice for the same kind of video (voiceless for hype montages, a voice for "what we added" overviews).
+- **Edit in a real editor, not a script.** From Nov 23 every promo video is cut in a video editor project the user can open and tweak (ours is a Premiere-style editor Claude drives through its own MCP), then exported from it. A video assembled only by FFmpeg commands can't be adjusted by a person, so every small change came back to Claude.
 - **Gotchas:** start the recorder before you press the prompt; check the raw recording size before cutting; hide cursors, event bars and name tags in battle shots; Studio stops drawing when another window covers it, so films need the user hands-off; level sound effects against the voice.
 
 ## Discord, updates, codes
@@ -134,6 +137,8 @@ CODE: SNOWDAY -> 3 Starter Capsules + a 2x Money boost (Shop -> Codes)
 ## Rules we follow now
 
 - **Judge a creative by click-through first, then by plays.** Reason: plays arrive late.
+- **Judge ads in Ads Manager and home thumbnails on the home page.** Reason: our best ads were weak on the home page.
+- **Show the game's newest core in the art.** After the brawl update, every new thumbnail showed pets fighting. Reason: the picture promises what the first minute delivers, and a mismatch raises bounce.
 - **Ask who changed a campaign** before blaming the game for a drop.
 - **Use AI for images, not Claude-rendered thumbnails.** Reason: the user rejected render-based thumbnails three ways. Claude writes prompts, renders references, letters, and fact-checks.
 - **Never put a made-up number on art.** Reason: Roblox rules and trust.

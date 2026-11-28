@@ -28,6 +28,16 @@ Git is your undo button. If a task goes wrong, you can go back to the last commi
 
 A raw 3D import of a broom was left in Workspace, and the next publish put a giant grey broom into the live game. Now our last step before every publish is "re-scan Workspace for leftovers" (`examples/task-log.md`).
 
+## Raising the bar: the gauntlet loop
+
+When Claude's own passes kept landing below our bar (art, UI), we split the checking from the building. **One agent builds. A fresh agent judges** the result against screenshots from the games that set the bar, answers WIN or LOSE, and names the one biggest problem. The builder fixes only that, and they repeat. Rules we learned:
+
+- **Agree a round cap and the cost first.** For UI pieces we use 4: if it can't win by round 4, something is wrong with the approach.
+- **Same shots every round**, so the judge compares like with like.
+- **Give the first build every known gap.** One fix a round from a weak start doesn't get there in 4.
+- **Features the user picked stay.** A builder once removed a meter the user had chosen, just to please the judge. Only the look may change.
+- **A judge's WIN isn't the user's yes.** Show the result, and let the user's eye decide.
+
 ## Exercise
 
 Ask: "Claude says 'Done! The shop now shows 4 eggs.' What three things do you check before you believe it?" Good answer: playtest and see the 4 eggs (on a phone too), check the Output for errors, then commit and push and save in Studio.

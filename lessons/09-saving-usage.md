@@ -10,6 +10,7 @@ Your Claude plan has a usage limit. What uses it up: long chats (Claude rereads 
 4. **Only ask for what you'll use.** No "and also make it look nice" unless you mean it.
 5. **Stop when it works.** Polish can be its own small task later.
 6. **Turn routines into skills** (lesson 10), so you don't re-explain the same steps every time.
+7. **Run few chats at once.** Two or three Claude sessions working side by side drain usage fast. We keep it to about two at a time and queue the rest.
 
 ## Why
 

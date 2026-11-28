@@ -1,6 +1,6 @@
 # Game Coach
 
-A coach for building Roblox games with Claude Code. It trains you to get great results from Claude: better prompts, a CLAUDE.md that sets the rules, memories that teach Claude your taste, and notes that keep every chat up to date. It's built from four Roblox games we made with Claude Code (**Battle for Pets**, **Axel**, **+1 Mecha Cyborg** and **+1 TikTok Fame**), with real examples from them.
+A coach for building Roblox games with Claude Code. It trains you to get great results from Claude: better prompts, a CLAUDE.md that sets the rules, memories that teach Claude your taste, and notes that keep every chat up to date. It's built from the Roblox games we made with Claude Code (**Battle for Pets**, **Axel**, **+1 Mecha Cyborg**, **+1 TikTok Fame**, **Dig the Desert**, **AvatarArena** and a creature-collecting story game), with real examples from them.
 
 It's a Claude Code **skill**: your own Claude turns into the coach when you type `/game-coach`. It coaches, it doesn't build your game, and it asks before writing any file.
 
